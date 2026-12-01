@@ -11,7 +11,7 @@ schedule's sigma_max are set here:
     annealing_scheduler_config.sigma_max = sigma_start
 
 Example (cold start from pure noise, scheduled guidance):
-    python scripts/run_daps_warm_start.py --run-dir results/run_base --h5-path <sample.h5> \\
+    python scripts/run_daps.py --run-dir results/run_base --h5-path <sample.h5> \\
         --operator ptychography_quantem --warm-start-npy <v_stack_quantem.npy> \\
         --cold-start --sigma-starts 80 --no-local-renoise --lr 1e-3 \\
         --loss-type l2_int --tau 1.2e-6 --tau-anneal-enabled \\
@@ -48,7 +48,7 @@ def l2(t: torch.Tensor) -> float:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--run-dir', default='results/v4_LaPd_full')
+    ap.add_argument('--run-dir', default='results/run_base')
     ap.add_argument('--warm-start-npy', dest='warm_start_npy',
                     default='results/quantem_baseline/v_stack_quantem.npy',
                     help='physical-V (Nz,Ny,Nx) .npy from scripts/run_quantem_baseline.py')
@@ -56,7 +56,7 @@ def main():
                     help='initialize from sigma_start * noise only, without adding the normalized '
                          'baseline volume. This provides an exact matched cold-start control while '
                          'leaving all DAPS/MCMC settings unchanged.')
-    ap.add_argument('--out-dir-prefix', default='results/v4_daps_warmstart_lr1e-3')
+    ap.add_argument('--out-dir-prefix', default='results/daps')
     ap.add_argument('--sigma-starts', type=float, nargs='+', default=[1.0])
     ap.add_argument('--lr', type=float, default=1e-3)
     ap.add_argument('--tau', type=float, default=0.002)
@@ -167,8 +167,7 @@ def main():
     sigma_meas = getattr(operator, 'sigma', 0.0)
     measurement = dataset.get_measurements(total_number, sigma=sigma_meas).to(args.device)
 
-    # --- load baseline volume, convert to diffusion-model coordinates (round-trip-verified by
-    # scripts/check_warm_start_roundtrip.py -- run that first) ---
+    # --- load baseline volume, convert to diffusion-model coordinates ---
     import numpy as np
     v_init_physical = np.load(args.warm_start_npy).astype('float32')
     v_init_t = torch.from_numpy(v_init_physical).to(args.device)
@@ -280,8 +279,8 @@ def main():
             'corr_init': corr_init, 'vnrmse_init': vnrmse_init, 'phys_res_init': phys_res_init,
             'corr_final': corr_final, 'v_nrmse_final': v_nrmse_final, 'phys_res_final': phys_res_final,
             'has_nan': has_nan or step_nan, 'dist_start_from_init0': dist_from_init0,
-        }, out_dir / 'daps_warm_start_result.pt')
-        print(f"  [saved] {out_dir}/daps_warm_start_result.pt")
+        }, out_dir / 'daps_result.pt')
+        print(f"  [saved] {out_dir}/daps_result.pt")
 
         summary.append(dict(sigma_start=sigma_start, corr_final=corr_final, v_nrmse_final=v_nrmse_final,
                              phys_res_final=phys_res_final, has_nan=has_nan or step_nan))

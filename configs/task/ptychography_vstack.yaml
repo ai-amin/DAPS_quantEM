@@ -1,5 +1,5 @@
 # Langevin (default) -- tuned settings from the multi-material cold-start study
-# (scripts/run_daps_warm_start.py --cold-start --sigma-starts 80 --no-local-renoise).
+# (scripts/run_daps.py --cold-start --sigma-starts 80 --no-local-renoise).
 # Full renoise and no tau annealing are the DAPS defaults (configs/sampler/edm_daps.yaml).
 # Previous untuned values: lr 1e-4, prior_solver exact, loss l2.
 pixel:

@@ -26,7 +26,7 @@ The measurement weight `1/tau^2` can be held constant or scheduled over annealin
 | `eval.py` | Metrics (`v_nrmse`, `measurement_residual`, ...) |
 | `train_diffraction_ddpm.py` | Training of the 3D prior |
 | `posterior_sample.py` | Hydra entry point for posterior sampling |
-| `scripts/run_daps_warm_start.py` | DAPS reconstruction driver (cold or warm start) |
+| `scripts/run_daps.py` | DAPS reconstruction driver (cold or warm start) |
 | `scripts/run_quantem_baseline.py` | Iterative quantem ptychography baseline |
 | `scripts/scan_vstack_stats.py` | Global normalization statistics for training |
 | `scripts/verify_ptych_forward.py` | Forward-model check against stored CBED |
@@ -113,20 +113,24 @@ Then run DAPS from pure noise:
 
 ```bash
 # Constant guidance (per-frame cross-entropy loss, fixed tau = 0.002)
-python scripts/run_daps_warm_start.py --run-dir results/run_base --h5-path <sample.h5> \
+python scripts/run_daps.py --run-dir results/run_base --h5-path <sample.h5> \
   --operator ptychography_quantem --warm-start-npy results/baseline/<material>/v_stack_quantem.npy \
   --cold-start --sigma-starts 80 --no-local-renoise --lr 1e-3 \
   --loss-type ce --tau 0.002 \
   --mcmc-num-steps 100 --annealing-num-steps 100 --max-data-term 400 --max-score 400 --seed 42
 
 # Scheduled guidance (squared-intensity loss, tau0 = 1.2e-6, sigmoid schedule kappa = 12, r0 = 0.4)
-python scripts/run_daps_warm_start.py --run-dir results/run_base --h5-path <sample.h5> \
+python scripts/run_daps.py --run-dir results/run_base --h5-path <sample.h5> \
   --operator ptychography_quantem --warm-start-npy results/baseline/<material>/v_stack_quantem.npy \
   --cold-start --sigma-starts 80 --no-local-renoise --lr 1e-3 \
   --loss-type l2_int --tau 1.2e-6 \
   --tau-anneal-enabled --tau-anneal-steepness -12 --tau-anneal-midpoint 0.4 \
   --mcmc-num-steps 100 --annealing-num-steps 100 --max-data-term 400 --max-score 400 --seed 42
 ```
+
+Each run writes `<out-dir-prefix>_sigma<sigma_start>/daps_result.pt` (default prefix
+`results/daps`; set `--out-dir-prefix` per crystal and seed). Omit `--cold-start` and use a
+small `--sigma-starts` (e.g. 1) to warm-start from the quantem baseline instead.
 
 The two configurations differ in both the data loss and the measurement weight. Constant
 guidance uses the cross-entropy loss with a fixed `1/tau^2`. Scheduled guidance uses the

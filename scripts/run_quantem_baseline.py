@@ -24,7 +24,7 @@ Usage::
         --h5 ../abTEM-dev/my_run/exports/mp_12A_64/sample_mp-1002115_LaPd.h5
 
     # warm-start DAPS from it:
-    python scripts/run_daps_warm_start.py \
+    python scripts/run_daps.py \
         --warm-start-npy results/quantem_baseline/v_stack_quantem.npy ...
 
 Output (in --out-dir):
