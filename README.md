@@ -93,7 +93,7 @@ about 1e-4 relative error. Stop if this check fails.
 ## 4. quantem baseline
 
 ```bash
-python scripts/run_quantem_baseline.py --h5 <sample.h5> --tv-z 10 --device cuda \
+python scripts/run_quantem_baseline.py --h5 <sample.h5> --niter 500 --tv-z 10 --device cuda \
   --out-dir results/baseline/<material>
 ```
 
