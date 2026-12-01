@@ -1,0 +1,93 @@
+# 3D electrostatic-potential EDM prior for DAPS ptychographic reconstruction.
+#
+# Train with:
+#   python train_diffraction_ddpm.py \
+#       --config configs/model/vstack3d_edm.yaml \
+#       --data-config configs/data/abtem-vstack.yaml
+#
+# Tensor convention throughout: (B, C, Z, Y, X) with C = 1, because the
+# electrostatic potential is a scalar field. Z is never treated as channels.
+checkpoint_dir: 'checkpoints/vstack3d_edm'
+checkpoint_file: 'ddpm_final.pt'
+name: 'ddpm'
+
+# EDM (Karras) preconditioning: the network is an x0-predicting denoiser, so
+# model.tweedie(x, sigma) returns x0_hat directly and DAPS needs no change.
+precond: 'edm'
+
+wandb:
+  project: 'vstack3d-edm-prior'
+  name: 'vstack3d_edm_prior'
+  mode: 'offline'   # set 'online' (or WANDB_MODE=online) to stream metrics
+
+training:
+  resume_ckpt: ''
+
+  # Training-noise range, carried over UNCHANGED from the working 2D config.
+  # These two values are used in exactly one place: the log-uniform draw
+  #     log_sigma ~ U(log(edm_sigma_min), log(edm_sigma_max))
+  #     sigma     = exp(log_sigma)
+  #     x_noisy   = x0 + sigma * noise
+  # They are NOT auto-rescaled by sigma_data. sigma_data is measured empirically
+  # from the normalized volumes, and the trainer logs sigma_data together with
+  # both ratios (edm_sigma_min/sigma_data, edm_sigma_max/sigma_data) so the
+  # relationship to the data scale is visible. With global min/max normalization
+  # sigma_data is about 0.1, so expect ratios near 0.2 and 800. Revisit only
+  # after seeing real multi-volume statistics.
+  # NOTE: the inference-side annealing_scheduler_config / diffusion_scheduler_config
+  # in configs/sampler/*.yaml are SEPARATE parameters and are untouched here.
+  edm_sigma_min: 0.02
+  edm_sigma_max: 80.0
+
+  learning_rate: 1.0e-4
+  train_val_split: 0.8
+  max_epochs: 500
+
+  # FULL-VOLUME REQUIREMENT: every iteration processes one complete V_stack over
+  # its entire z-depth. batch_size must be 1 when Nz varies between volumes
+  # (the trainer raises a clear error otherwise, rather than padding depth).
+  # Effective batch size comes from gradient accumulation, never from stacking
+  # volumes of different depth.
+  batch_size: 4
+  accumulate_grad_batches: 4
+
+  gradient_clip_val: 1.0
+  precision: '32-true'
+
+model_config:
+  # dims=3 -> every conv_nd becomes Conv3d. Downsample uses stride (1,2,2) and
+  # Upsample interpolates to (z, 2h, 2w), so the z-depth is preserved exactly
+  # from input to output while 3x3x3 kernels still mix along z. Consequently
+  # Nz has NO divisibility constraint and one set of weights handles any depth.
+  dims: 3
+
+  # image_size is the transverse grid (Ny = Nx). It is used only to derive the
+  # attention resolutions; the z extent comes from the data.
+  image_size: 64
+
+  in_channels: 1        # scalar potential
+  grayscale: false      # overridden by in_channels
+  learn_sigma: false
+  class_cond: false
+
+  num_channels: 64      # memory lever; must be divisible by 32 (GroupNorm groups)
+  num_res_blocks: 2
+  channel_mult: "1,2,4,8"   # 3 downsamples: 128 -> 64 -> 32 -> 16 in Y and X
+
+  # MUST NOT include 32. At image_size=128, "32" places attention at 32x32,
+  # which with Nz=16 is 16384 tokens and a 268M-entry attention matrix per head.
+  # "16" places it at 16x16 -> 4096 tokens, which is tractable.
+  attention_resolutions: "16"
+
+  num_heads: 4
+  num_head_channels: 64
+  num_heads_upsample: -1
+  use_scale_shift_norm: true
+  dropout: 0.0
+  resblock_updown: true
+
+  # Gradient checkpointing is the primary memory lever for full volumes.
+  # Reducing z-depth is never an acceptable alternative.
+  use_checkpoint: true
+  use_fp16: false
+  use_new_attention_order: false

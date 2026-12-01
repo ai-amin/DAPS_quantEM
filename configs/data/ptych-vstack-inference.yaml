@@ -1,0 +1,11 @@
+# PtychVStackDataset for single-sample inference from an abTEM HDF5 file.
+# root must be a path to an .h5 file (not a directory).
+# norm_stats_path: null lets the training checkpoint norm_stats take precedence
+#   at runtime (posterior_sample.py passes them from the model checkpoint).
+#
+# Override root from CLI:
+#   data.root=../abTEM-dev/my_run/exports/sample_mp-1018129_Pt2W.h5
+name: ptych_vstack
+root: '../abTEM-dev/my_run/exports/sample_mp-1018129_Pt2W.h5'
+norm_stats_path: null
+verbose: true

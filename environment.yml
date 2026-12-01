@@ -1,0 +1,18 @@
+# Conda environment for DAPS + 3D electrostatic-potential prior training.
+#
+# Setup (from the DAPS/ directory):
+#   conda env remove -n daps -y          # remove broken env if present
+#   conda env create -f environment.yml
+#   conda activate pty_daps
+#   bash scripts/setup_pty_daps.sh       # installs PyTorch (pip) + requirements
+#
+# Or run scripts/setup_pty_daps.sh alone (creates env if missing).
+
+name: pty_daps
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - h5py
+  - numpy

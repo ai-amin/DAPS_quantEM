@@ -1,0 +1,39 @@
+# DAPS prior training + posterior sampling (3D V-stack + 2D diffraction)
+# Install PyTorch FIRST (see environment.yml / setup below), then:
+#   pip install -r requirements.txt
+
+# Core ML
+pytorch-lightning>=2.5,<3
+torchmetrics>=1.8,<2
+torchdiffeq>=0.2.5
+
+# Config / experiment tracking
+omegaconf>=2.3
+hydra-core>=1.3
+wandb>=0.26
+
+# Data / numerics
+numpy>=1.24,<2
+scipy>=1.10
+h5py>=3.10
+pillow>=10.0
+einops>=0.8
+
+# Diffusion (Stable Diffusion path; optional at import but used by model/__init__)
+diffusers>=0.32
+transformers>=4.46
+safetensors>=0.5
+
+# DAPS inference / eval
+kornia>=0.7
+piq>=0.8
+matplotlib>=3.7
+imageio>=2.34
+imageio-ffmpeg>=0.5
+tqdm>=4.66
+pyyaml>=6.0
+setproctitle>=1.3
+
+# U-Net / DDPM utilities
+blobfile>=3.0
+prettytable

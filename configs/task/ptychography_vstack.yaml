@@ -1,0 +1,57 @@
+# Langevin (default) -- tuned settings from the multi-material cold-start study
+# (scripts/run_daps_warm_start.py --cold-start --sigma-starts 80 --no-local-renoise).
+# Full renoise and no tau annealing are the DAPS defaults (configs/sampler/edm_daps.yaml).
+# Previous untuned values: lr 1e-4, prior_solver exact, loss l2.
+pixel:
+  mcmc_sampler_config:
+    num_steps: 100
+    lr: 1.0e-3
+    tau: 0.002
+    lr_min_ratio: 0.05
+    mc_algo: langevin
+    prior_solver: gaussian
+    prior_sigma_min: 0.01
+    max_data_term: 400.0
+    max_score: 400.0
+    # no Langevin noise: ptychography has large measurement-null regions where
+    # the injected noise only corrupts the object
+    deterministic_diagnostic: true
+
+  operator:
+    # quantem multislice backend (periodic object)
+    name: ptychography_quantem
+    h5_path: '../abTEM-dev/my_run/exports/mp_12A_64/sample_mp-1002115_LaPd.h5'
+    sigma: 0.05
+    scan_chunk: 32
+    # 'ce' (default, per-frame cross-entropy), 'l1' (amplitude L1, Cam et al.
+    # 2025 -- found to outperform L2 on sparse diffraction data), or 'l2'
+    # (log-amplitude MSE, this operator's original loss). Override via
+    # CLI: task.pixel.operator.loss_type=l1 (or =l2). Tuned setting: ce.
+    loss_type: ce
+    # ptychography_quantem also takes intensity_floor (default 1e-10, under which
+    # tau was tuned; it sets the l2 dark-pixel floor).
+
+# HMC variant
+pixel_hmc:
+  mcmc_sampler_config:
+    num_steps: 100
+    lr: 1.0e-4
+    tau: 0.009
+    lr_min_ratio: 0.05
+    momentum: 0.73
+    mc_algo: hmc
+    prior_solver: score-min
+    max_data_term: 100.0
+    max_score: 100.0
+
+  operator:
+    # quantem multislice backend (periodic object)
+    name: ptychography_quantem
+    h5_path: '../abTEM-dev/my_run/exports/mp_12A_64/sample_mp-1002115_LaPd.h5'
+    sigma: 0.05
+    scan_chunk: 32
+    # 'ce' (default, per-frame cross-entropy), 'l1' (amplitude L1, Cam et al.
+    # 2025 -- found to outperform L2 on sparse diffraction data), or 'l2'
+    # (log-amplitude MSE, this operator's original loss). Override via
+    # CLI: task.pixel.operator.loss_type=l1 (or =l2)
+    loss_type: ce

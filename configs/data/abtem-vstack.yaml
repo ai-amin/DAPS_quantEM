@@ -1,0 +1,37 @@
+# 3D electrostatic-potential volumes exported by abTEM.
+#
+# Axis convention: object/V_stack is (Nz, Ny, Nx), units V*Ang. The exporter
+# transposes abTEM's native (Nz, Nx, Ny) via xy_to_yx, so this is verified, not
+# assumed. The dataset re-checks the rank of every file on load.
+#
+# One dataset item is ONE COMPLETE volume at full z-depth: (1, Nz, Ny, Nx).
+# There is deliberately no z_chunk / z_crop / z_pad / z_resample option.
+name: vstack3d
+root: '../abTEM-dev/my_run/exports/mp_12A_64'   # relative to the DAPS package directory
+pattern: '*.h5'
+start_id: 0
+end_id: null            # null = use every discovered volume
+
+normalize: true
+
+# Global normalization, resolved ONCE for the whole training set (never per-volume).
+# Produced by: python scripts/scan_vstack_stats.py --root <root>
+# If the file is absent, stats are computed here from p_low/p_high below.
+norm_stats_path: '../abTEM-dev/my_run/exports/mp_12A_64/norm_stats_arcsinh.json'
+
+# Baseline is true global min/max mapped to [-1, 1]:
+#     u  = (V - v_min) / (v_max - v_min)
+# With use_arcsinh: asinh(V / s) first, then min-max (s = global std(V)).
+# Rescan with: python scripts/scan_vstack_stats.py --root <root> --use-arcsinh
+# p_low=0 / p_high=100 means NO clipping unless you change percentiles.
+scheme: 'global_minmax_-1_1'
+use_arcsinh: true   # set true + rescan: scan_vstack_stats.py --use-arcsinh
+p_low: 0.0
+p_high: 100.0
+
+# Ny and Nx are downsampled by 2 per U-Net level, so they must be divisible by
+# 2 ** (len(channel_mult) - 1). With channel_mult "1,2,4,8" that is 8.
+# A violation raises an error; volumes are never resized to fit.
+require_xy_multiple: 8
+
+verbose: true
