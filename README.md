@@ -1,5 +1,7 @@
 # DAPS_quantEM
 
+<p align="center"><img src="docs/overview.jpg" alt="DAPS x quantem: 4D-STEM data, diffusion prior plus multislice physics, 3D potential" width="560"></p>
+
 3D electrostatic-potential reconstruction from 4D-STEM (CBED) data with
 Decoupled Annealing Posterior Sampling (DAPS), using a 3D EDM diffusion prior and a
 differentiable multislice forward model built on [quantem](https://github.com/ophusgroup/quantem).
@@ -110,18 +112,25 @@ python posterior_sample.py +model=vstack3d_edm +data=ptych-vstack-inference \
 Then run DAPS from pure noise:
 
 ```bash
-# Constant guidance (tau = 0.002, CE loss)
+# Constant guidance (per-frame cross-entropy loss, fixed tau = 0.002)
 python scripts/run_daps_warm_start.py --run-dir results/run_base --h5-path <sample.h5> \
   --operator ptychography_quantem --warm-start-npy results/baseline/<material>/v_stack_quantem.npy \
-  --cold-start --sigma-starts 80 --no-local-renoise --lr 1e-3 --tau 0.002 \
+  --cold-start --sigma-starts 80 --no-local-renoise --lr 1e-3 \
+  --loss-type ce --tau 0.002 \
   --mcmc-num-steps 100 --annealing-num-steps 100 --max-data-term 400 --max-score 400 --seed 42
 
-# Scheduled guidance (l2_int loss, tau0 = 1.2e-6, sigmoid schedule kappa = 12, r0 = 0.4)
-python scripts/run_daps_warm_start.py ... --loss-type l2_int --tau 1.2e-6 \
-  --tau-anneal-enabled --tau-anneal-steepness -12 --tau-anneal-midpoint 0.4
+# Scheduled guidance (squared-intensity loss, tau0 = 1.2e-6, sigmoid schedule kappa = 12, r0 = 0.4)
+python scripts/run_daps_warm_start.py --run-dir results/run_base --h5-path <sample.h5> \
+  --operator ptychography_quantem --warm-start-npy results/baseline/<material>/v_stack_quantem.npy \
+  --cold-start --sigma-starts 80 --no-local-renoise --lr 1e-3 \
+  --loss-type l2_int --tau 1.2e-6 \
+  --tau-anneal-enabled --tau-anneal-steepness -12 --tau-anneal-midpoint 0.4 \
+  --mcmc-num-steps 100 --annealing-num-steps 100 --max-data-term 400 --max-score 400 --seed 42
 ```
 
-In the scheduled run, `1/tau^2` grows by about 120x over annealing. With `--cold-start`,
+The two configurations differ in both the data loss and the measurement weight. Constant
+guidance uses the cross-entropy loss with a fixed `1/tau^2`. Scheduled guidance uses the
+squared-intensity loss, and its `1/tau^2` grows by about 120x over annealing. With `--cold-start`,
 the baseline volume is only used for the comparison metrics. If you change the data loss,
 detector or dose, rescale tau so the data-term magnitude stays comparable:
 `tau_new = tau_ce * sqrt(|grad L_new| / |grad L_ce|)`.
@@ -133,6 +142,21 @@ detector or dose, rescale tau so the data-term magnitude stays comparable:
 - The transmission function is `T = exp(i * sigma_interaction * V)` with V in V·Å per slice.
   `sigma_interaction` (physics) is unrelated to the diffusion noise level sigma.
 - `operator.gradient(x, y)` returns `+grad loss`, and the MCMC step negates it.
+
+## Current Limitations
+
+The current framework has been evaluated using simulated 4D-STEM data under controlled,
+noise-free conditions. The nominal axial slice spacing of 1 Å represents numerical
+discretization and should not be interpreted as the achieved axial resolution.
+
+Although diffusion-guided reconstruction improves diffraction consistency and
+projected-potential accuracy, accurate depth localization remains challenging.
+Reconstruction variability across random seeds and the limitations of residual-based
+selection indicate that measurement agreement alone is insufficient to establish accurate
+3D structural recovery.
+
+Further work will investigate realistic electron doses, thicker specimens, nonuniform
+surfaces, structural defects, probe uncertainties, and experimental 4D-STEM datasets.
 
 ## Acknowledgements
 
